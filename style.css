@@ -120,3 +120,93 @@ td.l{position:relative}
   [data-e]:hover,[data-e]:focus{box-shadow:none;background:none}
 }
 @media (prefers-reduced-motion:no-preference){.del{transition:opacity .12s}}
+
+
+/* =========================================
+   RESPONSIVE A4 DOCUMENT
+========================================= */
+
+/* Desktop / Tablet / Mobile */
+@media screen {
+  .wrap {
+    width: 100%;
+    overflow-x: hidden;
+    padding: 24px 12px;
+  }
+
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+
+    /* Scale กระดาษให้พอดีกับหน้าจอ */
+    zoom: min(1, calc((100vw - 24px) / 210mm));
+
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Mobile Toolbar */
+@media screen and (max-width: 600px) {
+  .toolbar {
+    padding: 8px 10px;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .cars-wrap {
+    width: 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .cars {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .cars button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .toolbar button {
+    min-height: 34px;
+  }
+
+  .wrap {
+    padding: 14px 12px;
+  }
+}
+
+/* Small Mobile */
+@media screen and (max-width: 380px) {
+  .toolbar {
+    padding: 8px;
+  }
+
+  .wrap {
+    padding: 12px;
+  }
+}
+
+/* Print: คืนขนาด A4 จริง */
+@media print {
+  .wrap {
+    width: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    zoom: 1;
+    margin: 0;
+    box-shadow: none;
+  }
+}
