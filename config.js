@@ -4,7 +4,7 @@
    ========================================================== */
 const CONFIG = {
   // โลโก้มุมซ้ายบน
-  logo: "assets/logo.png",
+  logo: "assets/Logo.png",
 
   // สีรถที่แสดงตอนเปิดหน้า (ใช้ชื่อ key จาก cars ด้านล่าง)
   defaultCar: "i60white",
