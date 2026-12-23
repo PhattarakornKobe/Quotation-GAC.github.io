@@ -45,6 +45,47 @@
     $$('#carPicker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.car === key));
   }
 
+  /* ---------- คำนวณดาวน์ / ค่างวด ---------- */
+  const MONTHS = [48, 60, 72, 84];
+  const VAT = 1.07;
+  let includeVat = !!CONFIG.includeVat;
+  const hasNum = el => /\d/.test(el.textContent);
+  // ไม่เขียนทับช่องที่กำลังพิมพ์อยู่
+  const put = (el, text) => { if (el !== document.activeElement) el.textContent = text; };
+  // คืนช่องทั้ง 10 ของแถวผ่อน: [ดาวน์%, เงินดาวน์, ดอก48, งวด48, ...]
+  const instCells = row => [...row.cells].map(td => $('[data-e]', td) || td);
+
+  function carPrice() {
+    const first = $('[data-list=items] [data-row] [data-money]');
+    return first ? num(first.textContent) : 0;   // แถวแรกของตารางรายการ = ราคารถ
+  }
+
+  function recalcInst() {
+    const price = carPrice();
+    $$('[data-list=inst] [data-row]').forEach(r => {
+      const c = instCells(r);
+      const [pct, down] = c;
+      let downAmt;
+      if (r.dataset.base === 'amt') {          // พิมพ์เงินดาวน์เอง → คิด % ให้
+        downAmt = num(down.textContent);
+        put(pct, price ? +(downAmt / price * 100).toFixed(2) + '%' : '0%');
+      } else {                                 // พิมพ์ % → คิดเงินดาวน์ให้
+        downAmt = Math.round(price * num(pct.textContent) / 100);
+        put(down, comma(downAmt));
+      }
+      const loan = Math.max(price - downAmt, 0);   // ยอดจัดไฟแนนซ์
+      MONTHS.forEach((m, k) => {
+        const rate = c[2 + k * 2], pay = c[3 + k * 2];
+        pay.contentEditable = 'false';
+        if (!hasNum(rate) || !loan) { pay.textContent = '-'; return; }
+        const interest = loan * num(rate.textContent) / 100 * (m / 12);
+        let month = (loan + interest) / m;
+        if (includeVat) month *= VAT;
+        pay.textContent = comma(Math.ceil(month - 1e-6));   // ปัดขึ้นเป็นบาทเต็ม
+      });
+    });
+  }
+
   /* ---------- คำนวณ ---------- */
   function recalc() {
     let sum = 0;
@@ -60,12 +101,14 @@
       sum += (r.dataset.sign === '-' ? -1 : 1) * a;
     });
     $('#net').textContent = money(sum);
+    recalcInst();
   }
 
   /* ---------- เพิ่ม / ลบแถว ---------- */
   const templates = {};
   function resetRow(row) {
     $$('[data-new]', row).forEach(el => { el.textContent = el.dataset.new; });
+    delete row.dataset.base;
     if (row.dataset.sign) {
       row.dataset.sign = '+';
       const s = $('.sign', row);
@@ -106,9 +149,25 @@
 
   /* ---------- การพิมพ์ในช่อง ---------- */
   page.addEventListener('input', e => {
-    if (e.target.closest('[data-money],[data-qty],[data-num]')) recalc();
+    const row = e.target.closest('[data-list=inst] [data-row]');
+    if (row) {
+      const col = e.target.closest('td').cellIndex;
+      if (col === 0) row.dataset.base = 'pct';
+      if (col === 1) row.dataset.base = 'amt';
+      recalc();
+    } else if (e.target.closest('[data-money],[data-qty],[data-num]')) recalc();
   });
   page.addEventListener('focusout', e => {
+    // ช่อง % ดาวน์ และดอกเบี้ย: เติมเครื่องหมาย % ให้อัตโนมัติ
+    const td = e.target.closest('[data-list=inst] td');
+    if (td && (td.cellIndex === 0 || (td.cellIndex >= 2 && td.cellIndex % 2 === 0))) {
+      const box = e.target.closest('[data-e]');
+      if (box) {
+        box.textContent = hasNum(box) ? num(box.textContent) + '%' : (td.cellIndex ? '-' : '0%');
+        recalc();
+      }
+      return;
+    }
     const el = e.target.closest('[data-money],[data-num]');
     if (!el) return;
     const t = el.textContent.trim();
@@ -139,5 +198,11 @@
     const b = e.target.closest('[data-car]');
     if (b) setCar(b.dataset.car);
   });
+  // ตัวเลือกคิด VAT 7% ในค่างวด
+  const vat = document.createElement('label');
+  vat.innerHTML = '<input type="checkbox"> ค่างวดรวม VAT 7%';
+  $('input', vat).checked = includeVat;
+  $('input', vat).addEventListener('change', e => { includeVat = e.target.checked; recalc(); });
+  $('#printBtn').before(vat);
   $('#printBtn').addEventListener('click', () => window.print());
 })();
